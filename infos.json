@@ -1,0 +1,13 @@
+{
+  "name": "melodi_blog",
+  "title": "MELODI Blog (Headless CMS)",
+  "version": "1.0.0",
+  "description": "Module CMS éditorial autonome en mode Headless : gestion des articles avec éditeur riche Quill.js, catégories, tags, SEO, modération de commentaires et API REST publique.",
+  "author": "BYT3LAB",
+  "category": "cms",
+  "icon": "article",
+  "depends": [
+    "base"
+  ],
+  "depends_python": []
+}

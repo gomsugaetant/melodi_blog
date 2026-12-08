@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["router.ts"],
+  "sourcesContent": ["// @ts-nocheck\nimport { MelodiRouter } from '/static/base/melodiJS/index.js';\n\nconst EmptyView = { template: '<div></div>' };\n\nexport const router = new MelodiRouter({\n  mode: 'hash',\n  routes: [\n    { path: '/', name: 'blog-root', component: EmptyView },\n    { path: '/posts', name: 'blog-posts', component: EmptyView },\n    { path: '/editor', name: 'blog-editor-new', component: EmptyView },\n    { path: '/editor/:id', name: 'blog-editor-edit', component: EmptyView },\n    { path: '/categories', name: 'blog-categories', component: EmptyView },\n    { path: '/tags', name: 'blog-tags', component: EmptyView },\n    { path: '/comments', name: 'blog-comments', component: EmptyView },\n    { path: '*', name: 'blog-fallback', component: EmptyView },\n  ],\n});\n"],
+  "mappings": "AACA,OAAS,gBAAAA,MAAoB,iCAE7B,MAAMC,EAAY,CAAE,SAAU,aAAc,EAE/BC,EAAS,IAAIF,EAAa,CACrC,KAAM,OACN,OAAQ,CACN,CAAE,KAAM,IAAK,KAAM,YAAa,UAAWC,CAAU,EACrD,CAAE,KAAM,SAAU,KAAM,aAAc,UAAWA,CAAU,EAC3D,CAAE,KAAM,UAAW,KAAM,kBAAmB,UAAWA,CAAU,EACjE,CAAE,KAAM,cAAe,KAAM,mBAAoB,UAAWA,CAAU,EACtE,CAAE,KAAM,cAAe,KAAM,kBAAmB,UAAWA,CAAU,EACrE,CAAE,KAAM,QAAS,KAAM,YAAa,UAAWA,CAAU,EACzD,CAAE,KAAM,YAAa,KAAM,gBAAiB,UAAWA,CAAU,EACjE,CAAE,KAAM,IAAK,KAAM,gBAAiB,UAAWA,CAAU,CAC3D,CACF,CAAC",
+  "names": ["MelodiRouter", "EmptyView", "router"]
+}

@@ -1,0 +1,100 @@
+<link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': ['libs', 'quill', 'quill.snow.css']}) }}">
+<link rel="stylesheet" href="{{ _url('static', {'module': 'melodi_blog', 'path': ['spa', 'blog', 'blog.css']}) }}">
+
+<div class="container-fluid py-3 px-3 px-md-4 melodi-blog-spa">
+  <script type="application/json" id="melodi-blog-i18n">{{ {
+    'title': t('blog.title', 'MELODI Blog — Headless CMS'),
+    'subtitle': t('blog.subtitle', 'Rédigez, organisez et publiez vos articles avec Quill.js et exposez-les via l\'API REST publique.'),
+    'refresh': t('blog.refresh', 'Actualiser'),
+    'newPost': t('blog.new_post', 'Nouvel article'),
+    'tabPosts': t('blog.tab_posts', 'Articles'),
+    'tabEditor': t('blog.tab_editor', 'Éditeur'),
+    'tabCategories': t('blog.tab_categories', 'Catégories'),
+    'tabTags': t('blog.tab_tags', 'Tags'),
+    'tabComments': t('blog.tab_comments', 'Commentaires'),
+    'kpiTotal': t('blog.kpi_total', 'Total articles'),
+    'kpiPublished': t('blog.kpi_published', 'Publiés'),
+    'kpiDrafts': t('blog.kpi_drafts', 'Brouillons'),
+    'kpiPendingComments': t('blog.kpi_pending_comments', 'Commentaires en attente'),
+    'searchPlaceholder': t('blog.search_placeholder', 'Rechercher par titre, slug, mot-clé...'),
+    'allStatuses': t('blog.all_statuses', 'Tous les statuts'),
+    'allCategories': t('blog.all_categories', 'Toutes les catégories'),
+    'statusDraft': t('blog.status_draft', 'Brouillon'),
+    'statusScheduled': t('blog.status_scheduled', 'Programmé'),
+    'statusPublished': t('blog.status_published', 'Publié'),
+    'statusArchived': t('blog.status_archived', 'Archivé'),
+    'commentPending': t('blog.comment_pending', 'En attente'),
+    'commentApproved': t('blog.comment_approved', 'Approuvé'),
+    'commentRejected': t('blog.comment_rejected', 'Rejeté'),
+    'commentSpam': t('blog.comment_spam', 'Spam'),
+    'colTitle': t('blog.col_title', 'Article'),
+    'colCategory': t('blog.col_category', 'Catégorie'),
+    'colStatus': t('blog.col_status', 'Statut'),
+    'colStats': t('blog.col_stats', 'Lectures / Vues'),
+    'colActions': t('blog.col_actions', 'Actions'),
+    'fieldTitle': t('blog.field_title', 'Titre de l\'article'),
+    'fieldSlug': t('blog.field_slug', 'Slug URL (auto si vide)'),
+    'fieldExcerpt': t('blog.field_excerpt', 'Résumé / Chapô'),
+    'fieldContent': t('blog.field_content', 'Contenu de l\'article (Quill.js)'),
+    'fieldStatus': t('blog.field_status', 'Statut de publication'),
+    'fieldCategory': t('blog.field_category', 'Catégorie'),
+    'fieldTags': t('blog.field_tags', 'Tags'),
+    'fieldLocale': t('blog.field_locale', 'Langue'),
+    'fieldCoverUrl': t('blog.field_cover_url', 'URL image de couverture'),
+    'fieldFeatured': t('blog.field_featured', 'Mettre à la une'),
+    'fieldAllowComments': t('blog.field_allow_comments', 'Autoriser les commentaires'),
+    'sectionSeo': t('blog.section_seo', 'Référencement (SEO & OpenGraph)'),
+    'fieldSeoTitle': t('blog.field_seo_title', 'Titre SEO'),
+    'fieldSeoDescription': t('blog.field_seo_description', 'Meta description'),
+    'fieldSeoKeywords': t('blog.field_seo_keywords', 'Mots-clés SEO'),
+    'fieldOgImage': t('blog.field_og_image', 'Image OpenGraph'),
+    'btnSave': t('blog.btn_save', 'Enregistrer'),
+    'btnPublish': t('blog.btn_publish', 'Publier'),
+    'btnUnpublish': t('blog.btn_unpublish', 'Passer en brouillon'),
+    'btnEdit': t('blog.btn_edit', 'Modifier'),
+    'btnDelete': t('blog.btn_delete', 'Supprimer'),
+    'btnCancel': t('blog.btn_cancel', 'Annuler'),
+    'btnApprove': t('blog.btn_approve', 'Approuver'),
+    'btnReject': t('blog.btn_reject', 'Rejeter'),
+    'btnSpam': t('blog.btn_spam', 'Spam'),
+    'newCategory': t('blog.new_category', 'Nouvelle catégorie'),
+    'newTag': t('blog.new_tag', 'Nouveau tag'),
+    'fieldName': t('blog.field_name', 'Nom'),
+    'fieldDescription': t('blog.field_description', 'Description'),
+    'fieldColor': t('blog.field_color', 'Couleur'),
+    'fieldSortOrder': t('blog.field_sort_order', 'Ordre'),
+    'emptyPosts': t('blog.empty_posts', 'Aucun article trouvé'),
+    'emptyPostsDesc': t('blog.empty_posts_desc', 'Créez votre premier article avec l\'éditeur Quill.js.'),
+    'emptyCategories': t('blog.empty_categories', 'Aucune catégorie'),
+    'emptyTags': t('blog.empty_tags', 'Aucun tag'),
+    'emptyComments': t('blog.empty_comments', 'Aucun commentaire à modérer'),
+    'savedSuccess': t('blog.saved_success', 'Enregistré avec succès.'),
+    'deletedSuccess': t('blog.deleted_success', 'Supprimé avec succès.'),
+    'confirmDelete': t('blog.confirm_delete', 'Confirmer la suppression définitive ?'),
+    'headlessHint': t('blog.headless_hint', 'API Publique Headless : GET /api/melodi_blog/public/posts')
+  } | tojson }}</script>
+
+  <div id="melodi-blog-app">
+    {# Squelette de chargement serveur (zéro FOUC avant hydratation MelodiJS) #}
+    <div class="ds-card p-3 p-md-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4">
+        <div>
+          <div class="ds-skeleton-line mb-2" style="width: 240px; height: 28px;"></div>
+          <div class="ds-skeleton-line" style="width: 340px; height: 16px;"></div>
+        </div>
+        <div class="ds-skeleton-line" style="width: 160px; height: 40px;"></div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="ds-skeleton-line" style="height: 76px;"></div></div>
+        <div class="col-6 col-md-3"><div class="ds-skeleton-line" style="height: 76px;"></div></div>
+        <div class="col-6 col-md-3"><div class="ds-skeleton-line" style="height: 76px;"></div></div>
+        <div class="col-6 col-md-3"><div class="ds-skeleton-line" style="height: 76px;"></div></div>
+      </div>
+      <div class="ds-skeleton-line mb-2" style="width: 100%; height: 48px;"></div>
+      <div class="ds-skeleton-line mb-2" style="width: 100%; height: 48px;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ _url('static', {'module': 'base', 'path': ['libs', 'quill', 'quill.js']}) }}"></script>
+<script type="module" src="{{ _url('static', {'module': 'melodi_blog', 'path': ['spa', 'blog', 'app.js']}) }}"></script>
