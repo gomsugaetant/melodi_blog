@@ -640,16 +640,16 @@ function mountBlogSpa() {
         if (tab === 'comments') this.$store.dispatch('fetchComments');
       },
     },
-    hooks: {
-      mounted() {
-        this.syncFromHash();
-        this.$store.dispatch('fetchAll');
-        window.addEventListener('hashchange', () => this.syncFromHash());
-      },
+    mounted() {
+      this.syncFromHash();
+      this.$store.dispatch('fetchAll');
+      window.addEventListener('hashchange', () => this.syncFromHash());
     },
   });
 
-  app.mount(host);
+  app.use(store);
+  app.use(router);
+  app.mount('#melodi-blog-app');
 }
 
 if (document.readyState === 'loading') {
