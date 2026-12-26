@@ -26,9 +26,15 @@ export const store = new MelodiStore({
       total_views: 0,
     },
     posts: [] as any[],
+    postsTotal: 0,
+    postsPage: 1,
+    postsPerPage: 20,
     categories: [] as any[],
     tags: [] as any[],
     comments: [] as any[],
+    commentsTotal: 0,
+    commentsPage: 1,
+    commentsPerPage: 20,
     search: '',
     statusFilter: '',
     categoryFilter: '',
@@ -53,8 +59,17 @@ export const store = new MelodiStore({
         total_views: Number(stats?.total_views || 0),
       };
     },
-    SET_POSTS(state, items: any[]) {
+    SET_POSTS(state, payload: any) {
+      const items = Array.isArray(payload) ? payload : payload?.items;
       state.posts = Array.isArray(items) ? items : [];
+      state.postsTotal = Number(Array.isArray(payload) ? state.posts.length : (payload?.total ?? state.posts.length));
+    },
+    SET_POSTS_PAGE(state, page: number) {
+      state.postsPage = Math.max(1, Number(page) || 1);
+    },
+    SET_POSTS_PER_PAGE(state, perPage: number) {
+      state.postsPerPage = Math.max(1, Number(perPage) || 20);
+      state.postsPage = 1;
     },
     SET_CATEGORIES(state, items: any[]) {
       state.categories = Array.isArray(items) ? items : [];
@@ -62,20 +77,33 @@ export const store = new MelodiStore({
     SET_TAGS(state, items: any[]) {
       state.tags = Array.isArray(items) ? items : [];
     },
-    SET_COMMENTS(state, items: any[]) {
+    SET_COMMENTS(state, payload: any) {
+      const items = Array.isArray(payload) ? payload : payload?.items;
       state.comments = Array.isArray(items) ? items : [];
+      state.commentsTotal = Number(Array.isArray(payload) ? state.comments.length : (payload?.total ?? state.comments.length));
+    },
+    SET_COMMENTS_PAGE(state, page: number) {
+      state.commentsPage = Math.max(1, Number(page) || 1);
+    },
+    SET_COMMENTS_PER_PAGE(state, perPage: number) {
+      state.commentsPerPage = Math.max(1, Number(perPage) || 20);
+      state.commentsPage = 1;
     },
     SET_SEARCH(state, val: string) {
       state.search = val || '';
+      state.postsPage = 1;
     },
     SET_STATUS_FILTER(state, val: string) {
       state.statusFilter = val || '';
+      state.postsPage = 1;
     },
     SET_CATEGORY_FILTER(state, val: string) {
       state.categoryFilter = val || '';
+      state.postsPage = 1;
     },
     SET_COMMENT_STATUS_FILTER(state, val: string) {
       state.commentStatusFilter = val || '';
+      state.commentsPage = 1;
     },
     SET_LOADING(state, flag: boolean) {
       state.loading = Boolean(flag);
@@ -95,7 +123,9 @@ export const store = new MelodiStore({
       commit('SET_LOADING', true);
       commit('SET_ERROR', null);
       try {
-        const postParams = new URLSearchParams({ limit: '100' });
+        const postLimit = state.postsPerPage || 20;
+        const postOffset = Math.max(0, ((state.postsPage || 1) - 1) * postLimit);
+        const postParams = new URLSearchParams({ limit: String(postLimit), offset: String(postOffset) });
         if (state.search.trim()) postParams.set('search', state.search.trim());
         if (state.statusFilter) postParams.set('status', state.statusFilter);
         if (state.categoryFilter) postParams.set('category_id', state.categoryFilter);
@@ -108,18 +138,43 @@ export const store = new MelodiStore({
         ]);
 
         commit('SET_STATS', unwrapData(statsRes, {}));
-        commit('SET_POSTS', unwrapData(postsRes, []));
+        const postItems = unwrapData(postsRes, []);
+        commit('SET_POSTS', { items: postItems, total: postsRes?.meta?.total ?? postItems.length });
         commit('SET_CATEGORIES', unwrapData(catsRes, []));
         commit('SET_TAGS', unwrapData(tagsRes, []));
 
         if (state.activeTab === 'comments') {
-          const cParams = new URLSearchParams({ limit: '100' });
+          const cLimit = state.commentsPerPage || 20;
+          const cOffset = Math.max(0, ((state.commentsPage || 1) - 1) * cLimit);
+          const cParams = new URLSearchParams({ limit: String(cLimit), offset: String(cOffset) });
           if (state.commentStatusFilter) cParams.set('status', state.commentStatusFilter);
           const commRes = await api.get(`${API_BASE}/comments?${cParams.toString()}`, { notifyOnError: false });
-          commit('SET_COMMENTS', unwrapData(commRes, []));
+          const commItems = unwrapData(commRes, []);
+          commit('SET_COMMENTS', { items: commItems, total: commRes?.meta?.total ?? commItems.length });
         }
       } catch (err: any) {
         commit('SET_ERROR', extractError(err, 'Erreur lors du chargement du blog.'));
+      } finally {
+        commit('SET_LOADING', false);
+      }
+    },
+
+    async fetchPosts({ state, commit }: any) {
+      const api = (window as any).melodi?.api;
+      if (!api) return;
+      commit('SET_LOADING', true);
+      try {
+        const postLimit = state.postsPerPage || 20;
+        const postOffset = Math.max(0, ((state.postsPage || 1) - 1) * postLimit);
+        const postParams = new URLSearchParams({ limit: String(postLimit), offset: String(postOffset) });
+        if (state.search.trim()) postParams.set('search', state.search.trim());
+        if (state.statusFilter) postParams.set('status', state.statusFilter);
+        if (state.categoryFilter) postParams.set('category_id', state.categoryFilter);
+        const postsRes = await api.get(`${API_BASE}/posts?${postParams.toString()}`, { notifyOnError: false });
+        const postItems = unwrapData(postsRes, []);
+        commit('SET_POSTS', { items: postItems, total: postsRes?.meta?.total ?? postItems.length });
+      } catch (err: any) {
+        commit('SET_ERROR', extractError(err, 'Impossible de charger les articles.'));
       } finally {
         commit('SET_LOADING', false);
       }
@@ -130,10 +185,13 @@ export const store = new MelodiStore({
       if (!api) return;
       commit('SET_LOADING', true);
       try {
-        const cParams = new URLSearchParams({ limit: '100' });
+        const cLimit = state.commentsPerPage || 20;
+        const cOffset = Math.max(0, ((state.commentsPage || 1) - 1) * cLimit);
+        const cParams = new URLSearchParams({ limit: String(cLimit), offset: String(cOffset) });
         if (state.commentStatusFilter) cParams.set('status', state.commentStatusFilter);
         const res = await api.get(`${API_BASE}/comments?${cParams.toString()}`, { notifyOnError: false });
-        commit('SET_COMMENTS', unwrapData(res, []));
+        const items = unwrapData(res, []);
+        commit('SET_COMMENTS', { items, total: res?.meta?.total ?? items.length });
       } catch (err: any) {
         commit('SET_ERROR', extractError(err, 'Impossible de charger les commentaires.'));
       } finally {

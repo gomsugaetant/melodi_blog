@@ -68,7 +68,23 @@ function mountBlogSpa() {
         postForm: emptyPostForm(),
         catForm: { id: null as string | null, name: '', slug: '', description: '', sort_order: 0, is_active: true },
         tagForm: { id: null as string | null, name: '', slug: '', color: '#4f46e5' },
+        categoriesPage: 1,
+        categoriesPerPage: 20,
+        tagsPage: 1,
+        tagsPerPage: 20,
       };
+    },
+    computed: {
+      pagedCategories() {
+        const list = this.$store.state.categories || [];
+        return (window as any).melodi?.pagination?.slice(list, this.categoriesPage, this.categoriesPerPage)
+          ?? list.slice((this.categoriesPage - 1) * this.categoriesPerPage, this.categoriesPage * this.categoriesPerPage);
+      },
+      pagedTags() {
+        const list = this.$store.state.tags || [];
+        return (window as any).melodi?.pagination?.slice(list, this.tagsPage, this.tagsPerPage)
+          ?? list.slice((this.tagsPage - 1) * this.tagsPerPage, this.tagsPage * this.tagsPerPage);
+      },
     },
     template: `
       <div>
@@ -184,37 +200,46 @@ function mountBlogSpa() {
             <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" @click="openNewPost">[[ labels.newPost ]]</button>
           </div>
 
-          <div v-else class="table-responsive">
-            <table class="ds-table w-100">
-              <thead>
-                <tr>
-                  <th>[[ labels.colTitle ]]</th>
-                  <th>[[ labels.colCategory ]]</th>
-                  <th>[[ labels.colStatus ]]</th>
-                  <th>[[ labels.colStats ]]</th>
-                  <th class="text-end">[[ labels.colActions ]]</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="p in $store.state.posts" :key="p.id">
-                  <td>
-                    <div class="fw-semibold">[[ p.title ]]</div>
-                    <div class="small text-muted">/[[ p.slug ]] · [[ p.locale ]]</div>
-                  </td>
-                  <td><span class="ds-badge ds-badge-neutral">[[ p.category ? p.category.name : '—' ]]</span></td>
-                  <td><span class="ds-badge" :class="statusBadgeClass(p.status)">[[ statusLabel(p.status) ]]</span></td>
-                  <td class="small text-muted">[[ p.reading_time_min ]] min · [[ p.view_count ]] vues</td>
-                  <td class="text-end">
-                    <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
-                      <button type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="editPost(p.id)">[[ labels.btnEdit ]]</button>
-                      <button v-if="p.status !== 'published'" type="button" class="ds-btn ds-btn-primary ds-btn-xs" @click="togglePublish(p, 'published')">[[ labels.btnPublish ]]</button>
-                      <button v-else type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="togglePublish(p, 'draft')">[[ labels.btnUnpublish ]]</button>
-                      <button type="button" class="ds-btn ds-btn-danger ds-btn-xs" @click="removePost(p.id)">[[ labels.btnDelete ]]</button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <div v-else>
+            <div class="table-responsive">
+              <table class="ds-table w-100">
+                <thead>
+                  <tr>
+                    <th>[[ labels.colTitle ]]</th>
+                    <th>[[ labels.colCategory ]]</th>
+                    <th>[[ labels.colStatus ]]</th>
+                    <th>[[ labels.colStats ]]</th>
+                    <th class="text-end">[[ labels.colActions ]]</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="p in $store.state.posts" :key="p.id">
+                    <td>
+                      <div class="fw-semibold">[[ p.title ]]</div>
+                      <div class="small text-muted">/[[ p.slug ]] · [[ p.locale ]]</div>
+                    </td>
+                    <td><span class="ds-badge ds-badge-neutral">[[ p.category ? p.category.name : '—' ]]</span></td>
+                    <td><span class="ds-badge" :class="statusBadgeClass(p.status)">[[ statusLabel(p.status) ]]</span></td>
+                    <td class="small text-muted">[[ p.reading_time_min ]] min · [[ p.view_count ]] vues</td>
+                    <td class="text-end">
+                      <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                        <button type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="editPost(p.id)">[[ labels.btnEdit ]]</button>
+                        <button v-if="p.status !== 'published'" type="button" class="ds-btn ds-btn-primary ds-btn-xs" @click="togglePublish(p, 'published')">[[ labels.btnPublish ]]</button>
+                        <button v-else type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="togglePublish(p, 'draft')">[[ labels.btnUnpublish ]]</button>
+                        <button type="button" class="ds-btn ds-btn-danger ds-btn-xs" @click="removePost(p.id)">[[ labels.btnDelete ]]</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <ds-pagination
+              :page="$store.state.postsPage"
+              :per-page="$store.state.postsPerPage"
+              :total="$store.state.postsTotal"
+              @page-change="onPostsPageChange($event.detail.page)"
+              @per-page-change="onPostsPerPageChange($event.detail.perPage)"
+            ></ds-pagination>
           </div>
         </div>
 
@@ -356,26 +381,35 @@ function mountBlogSpa() {
           <div class="col-12 col-lg-8">
             <div class="ds-card p-3 p-md-4">
               <div v-if="$store.state.categories.length === 0" class="text-center py-4 text-muted">[[ labels.emptyCategories ]]</div>
-              <div v-else class="table-responsive">
-                <table class="ds-table w-100">
-                  <thead>
-                    <tr>
-                      <th>[[ labels.fieldName ]]</th>
-                      <th>Slug</th>
-                      <th class="text-end">[[ labels.colActions ]]</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="c in $store.state.categories" :key="c.id">
-                      <td class="fw-semibold">[[ c.name ]]</td>
-                      <td class="small text-muted">/[[ c.slug ]]</td>
-                      <td class="text-end">
-                        <button type="button" class="ds-btn ds-btn-secondary ds-btn-xs me-1" @click="editCategory(c)">[[ labels.btnEdit ]]</button>
-                        <button type="button" class="ds-btn ds-btn-danger ds-btn-xs" @click="removeCategory(c.id)">[[ labels.btnDelete ]]</button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div v-else>
+                <div class="table-responsive">
+                  <table class="ds-table w-100">
+                    <thead>
+                      <tr>
+                        <th>[[ labels.fieldName ]]</th>
+                        <th>Slug</th>
+                        <th class="text-end">[[ labels.colActions ]]</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="c in pagedCategories" :key="c.id">
+                        <td class="fw-semibold">[[ c.name ]]</td>
+                        <td class="small text-muted">/[[ c.slug ]]</td>
+                        <td class="text-end">
+                          <button type="button" class="ds-btn ds-btn-secondary ds-btn-xs me-1" @click="editCategory(c)">[[ labels.btnEdit ]]</button>
+                          <button type="button" class="ds-btn ds-btn-danger ds-btn-xs" @click="removeCategory(c.id)">[[ labels.btnDelete ]]</button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <ds-pagination
+                  :page="categoriesPage"
+                  :per-page="categoriesPerPage"
+                  :total="$store.state.categories.length"
+                  @page-change="onCategoriesPageChange($event.detail.page)"
+                  @per-page-change="onCategoriesPerPageChange($event.detail.perPage)"
+                ></ds-pagination>
               </div>
             </div>
           </div>
@@ -407,13 +441,22 @@ function mountBlogSpa() {
           <div class="col-12 col-lg-8">
             <div class="ds-card p-3 p-md-4">
               <div v-if="$store.state.tags.length === 0" class="text-center py-4 text-muted">[[ labels.emptyTags ]]</div>
-              <div v-else class="d-flex flex-wrap gap-2">
-                <div v-for="t in $store.state.tags" :key="t.id" class="bl-tag-chip">
-                  <span class="bl-tag-dot" :style="{ backgroundColor: t.color || '#4f46e5' }"></span>
-                  <span>[[ t.name ]]</span>
-                  <button type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="editTag(t)">[[ labels.btnEdit ]]</button>
-                  <button type="button" class="ds-btn ds-btn-danger ds-btn-xs" @click="removeTag(t.id)">✕</button>
+              <div v-else>
+                <div class="d-flex flex-wrap gap-2">
+                  <div v-for="t in pagedTags" :key="t.id" class="bl-tag-chip">
+                    <span class="bl-tag-dot" :style="{ backgroundColor: t.color || '#4f46e5' }"></span>
+                    <span>[[ t.name ]]</span>
+                    <button type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="editTag(t)">[[ labels.btnEdit ]]</button>
+                    <button type="button" class="ds-btn ds-btn-danger ds-btn-xs" @click="removeTag(t.id)">✕</button>
+                  </div>
                 </div>
+                <ds-pagination
+                  :page="tagsPage"
+                  :per-page="tagsPerPage"
+                  :total="$store.state.tags.length"
+                  @page-change="onTagsPageChange($event.detail.page)"
+                  @per-page-change="onTagsPerPageChange($event.detail.perPage)"
+                ></ds-pagination>
               </div>
             </div>
           </div>
@@ -431,24 +474,33 @@ function mountBlogSpa() {
             </select>
           </div>
           <div v-if="$store.state.comments.length === 0" class="text-center py-4 text-muted">[[ labels.emptyComments ]]</div>
-          <div v-else class="d-flex flex-column gap-2">
-            <div v-for="cm in $store.state.comments" :key="cm.id" class="bl-comment-row">
-              <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-1">
-                <div>
-                  <strong>[[ cm.author_name ]]</strong>
-                  <span v-if="cm.author_email" class="small text-muted ms-1">([[ cm.author_email ]])</span>
-                  <span class="small text-muted ms-2">→ [[ cm.post_title || cm.post_id ]]</span>
+          <div v-else>
+            <div class="d-flex flex-column gap-2">
+              <div v-for="cm in $store.state.comments" :key="cm.id" class="bl-comment-row">
+                <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-1">
+                  <div>
+                    <strong>[[ cm.author_name ]]</strong>
+                    <span v-if="cm.author_email" class="small text-muted ms-1">([[ cm.author_email ]])</span>
+                    <span class="small text-muted ms-2">→ [[ cm.post_title || cm.post_id ]]</span>
+                  </div>
+                  <span class="ds-badge" :class="commentBadgeClass(cm.status)">[[ cm.status ]]</span>
                 </div>
-                <span class="ds-badge" :class="commentBadgeClass(cm.status)">[[ cm.status ]]</span>
-              </div>
-              <p class="mb-2 small">[[ cm.content ]]</p>
-              <div class="d-flex flex-wrap gap-1">
-                <button v-if="cm.status !== 'approved'" type="button" class="ds-btn ds-btn-primary ds-btn-xs" @click="modComment(cm.id, 'approved')">[[ labels.btnApprove ]]</button>
-                <button v-if="cm.status !== 'rejected'" type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="modComment(cm.id, 'rejected')">[[ labels.btnReject ]]</button>
-                <button v-if="cm.status !== 'spam'" type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="modComment(cm.id, 'spam')">[[ labels.btnSpam ]]</button>
-                <button type="button" class="ds-btn ds-btn-danger ds-btn-xs" @click="removeComment(cm.id)">[[ labels.btnDelete ]]</button>
+                <p class="mb-2 small">[[ cm.content ]]</p>
+                <div class="d-flex flex-wrap gap-1">
+                  <button v-if="cm.status !== 'approved'" type="button" class="ds-btn ds-btn-primary ds-btn-xs" @click="modComment(cm.id, 'approved')">[[ labels.btnApprove ]]</button>
+                  <button v-if="cm.status !== 'rejected'" type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="modComment(cm.id, 'rejected')">[[ labels.btnReject ]]</button>
+                  <button v-if="cm.status !== 'spam'" type="button" class="ds-btn ds-btn-secondary ds-btn-xs" @click="modComment(cm.id, 'spam')">[[ labels.btnSpam ]]</button>
+                  <button type="button" class="ds-btn ds-btn-danger ds-btn-xs" @click="removeComment(cm.id)">[[ labels.btnDelete ]]</button>
+                </div>
               </div>
             </div>
+            <ds-pagination
+              :page="$store.state.commentsPage"
+              :per-page="$store.state.commentsPerPage"
+              :total="$store.state.commentsTotal"
+              @page-change="onCommentsPageChange($event.detail.page)"
+              @per-page-change="onCommentsPerPageChange($event.detail.perPage)"
+            ></ds-pagination>
           </div>
         </div>
       </div>
@@ -582,6 +634,36 @@ function mountBlogSpa() {
       },
       onCommentStatusChange(e: any) {
         this.$store.commit('SET_COMMENT_STATUS_FILTER', e.target.value);
+        this.$store.dispatch('fetchComments');
+      },
+      onPostsPageChange(page: number) {
+        this.$store.commit('SET_POSTS_PAGE', page);
+        this.$store.dispatch('fetchPosts');
+      },
+      onPostsPerPageChange(perPage: number) {
+        this.$store.commit('SET_POSTS_PER_PAGE', perPage);
+        this.$store.dispatch('fetchPosts');
+      },
+      onCategoriesPageChange(page: number) {
+        this.categoriesPage = page;
+      },
+      onCategoriesPerPageChange(perPage: number) {
+        this.categoriesPerPage = perPage;
+        this.categoriesPage = 1;
+      },
+      onTagsPageChange(page: number) {
+        this.tagsPage = page;
+      },
+      onTagsPerPageChange(perPage: number) {
+        this.tagsPerPage = perPage;
+        this.tagsPage = 1;
+      },
+      onCommentsPageChange(page: number) {
+        this.$store.commit('SET_COMMENTS_PAGE', page);
+        this.$store.dispatch('fetchComments');
+      },
+      onCommentsPerPageChange(perPage: number) {
+        this.$store.commit('SET_COMMENTS_PER_PAGE', perPage);
         this.$store.dispatch('fetchComments');
       },
       editCategory(c: any) {
