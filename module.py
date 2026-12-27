@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core.module import ApplicationModule, Permission
+from core.module import ApplicationModule, Perm
 from modules.melodi_blog.config import BlogTables
 from modules.melodi_blog.controllers.api import BlogAPIController
 from modules.melodi_blog.controllers.web import BlogWebController
@@ -16,13 +16,12 @@ class BlogModule(ApplicationModule):
         super().__init__(name="melodi_blog", router_name="melodi_blog")
         self.blog_service: BlogService | None = None
 
-    def _get_permissions(self) -> list[Permission]:
-        return [
-            Permission(self, "blog:read", description="Consulter les articles, catégories et tags du blog"),
-            Permission(self, "blog:write", description="Créer et modifier les articles, catégories et tags"),
-            Permission(self, "blog:publish", description="Publier, archiver et supprimer les articles"),
-            Permission(self, "blog:moderate", description="Modérer et supprimer les commentaires lecteurs"),
-        ]
+    permissions = [
+        Perm("blog:read", description="Consulter les articles, catégories et tags du blog"),
+        Perm("blog:write", description="Créer et modifier les articles, catégories et tags"),
+        Perm("blog:publish", description="Publier, archiver et supprimer les articles"),
+        Perm("blog:moderate", description="Modérer et supprimer les commentaires lecteurs"),
+    ]
 
     async def run_dev_migrations(self) -> None:
         from modules.melodi_blog.models import (
@@ -200,7 +199,6 @@ class BlogModule(ApplicationModule):
         return None
 
     async def load(self) -> None:
-        self.permissions = self._get_permissions()
         self.blog_service = BlogService(self)
 
         if getattr(getattr(self.app, "server", None), "app", None) and self.app.server.app.debug:
